@@ -3,7 +3,6 @@ package aida
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -142,7 +141,7 @@ func sameHostOnly(req *http.Request, via []*http.Request) error {
 		return errors.New("too many redirects")
 	}
 	if first := via[0].URL; req.URL.Scheme != first.Scheme || req.URL.Host != first.Host {
-		return fmt.Errorf("refusing redirect to another host")
+		return errors.New("refusing redirect to another host")
 	}
 	return nil
 }

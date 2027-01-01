@@ -30,7 +30,7 @@ func addTools(s *mcp.Server, t tools) {
 	}, t.balance)
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_vacation",
-		Description: "Get the vacation accounts in days: entitlement, taken, planned, available and remaining. For the dates of taken vacation use get_bookings with a month.",
+		Description: "Get all accounts that AIDA keeps in days, which are normally the vacation accounts: entitlement, taken, planned, available and remaining. For the dates of taken vacation use get_bookings with a month.",
 		Annotations: readOnly("Vacation"),
 	}, t.vacation)
 }
@@ -111,7 +111,14 @@ func newDay(d aida.Day) day {
 		if out.Accounts == nil {
 			out.Accounts = map[string]duration{}
 		}
-		out.Accounts[a.Title] = newDuration(a.Minutes)
+		title := a.Title
+		for n := 2; ; n++ {
+			if _, taken := out.Accounts[title]; !taken {
+				break
+			}
+			title = fmt.Sprintf("%s (%d)", a.Title, n)
+		}
+		out.Accounts[title] = newDuration(a.Minutes)
 	}
 	for _, a := range d.Absences {
 		entry := absence{a.Text, nil}
@@ -175,7 +182,7 @@ func (t tools) vacation(ctx context.Context, _ *mcp.CallToolRequest, _ struct{})
 		}
 	}
 	if len(out.Accounts) == 0 {
-		return nil, vacationOutput{}, errors.New("AIDA returned no vacation accounts for this user")
+		return nil, vacationOutput{}, errors.New("AIDA returned no accounts in days for this user, so its vacation may be kept in hours; see get_balance")
 	}
 	return nil, out, nil
 }

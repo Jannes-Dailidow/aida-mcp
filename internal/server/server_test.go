@@ -168,6 +168,33 @@ func TestToolResults(t *testing.T) {
 	}
 }
 
+func TestAccountsWithTheSameTitle(t *testing.T) {
+	d := newDay(aida.Day{Date: "2030-05-06", Accounts: []aida.Account{
+		{"Konto", "2030-05-06", aida.UnitHours, 1},
+		{"Konto", "2030-05-06", aida.UnitHours, 2},
+	}})
+	if d.Accounts["Konto"].Minutes != 1 || d.Accounts["Konto (2)"].Minutes != 2 {
+		t.Errorf("accounts = %v", d.Accounts)
+	}
+}
+
+func TestForeignHostOnLoopback(t *testing.T) {
+	srv := serve(t, testSource())
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL+"/mcp", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = "public.example"
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusForbidden)
+	}
+}
+
 func TestNoBookingsIsAnEmptyList(t *testing.T) {
 	res := call(t, connect(t, &fakeSource{}), "get_bookings", nil)
 	if got := text(t, res); res.IsError || got != `{"days":[]}` {
@@ -188,7 +215,7 @@ func TestToolErrors(t *testing.T) {
 		"balance":     {broken, "get_balance", nil, "AIDA is down"},
 		"vacation":    {broken, "get_vacation", nil, "AIDA is down"},
 		"no balance":  {&fakeSource{}, "get_balance", nil, "no time accounts"},
-		"no vacation": {&fakeSource{}, "get_vacation", nil, "no vacation accounts"},
+		"no vacation": {&fakeSource{}, "get_vacation", nil, "no accounts in days"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

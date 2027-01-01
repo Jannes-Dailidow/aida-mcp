@@ -3,7 +3,9 @@ package aida
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"slices"
 	"time"
@@ -115,7 +117,7 @@ func (r dayRecords) days(groups []accountGroup) ([]Day, error) {
 	byDate := map[string]*Day{}
 	day := func(date string) (*Day, error) {
 		if _, err := time.Parse(dateLayout, date); err != nil {
-			return nil, fmt.Errorf("read bookings: unexpected date format")
+			return nil, errors.New("read bookings: unexpected date format")
 		}
 		d, ok := byDate[date]
 		if !ok {
@@ -128,7 +130,7 @@ func (r dayRecords) days(groups []accountGroup) ([]Day, error) {
 	for _, b := range r.Bookings {
 		t, err := time.Parse(timeLayout, b.Date)
 		if err != nil {
-			return nil, fmt.Errorf("read bookings: unexpected time format")
+			return nil, errors.New("read bookings: unexpected time format")
 		}
 		d, err := day(t.Format(dateLayout))
 		if err != nil {
@@ -151,7 +153,7 @@ func (r dayRecords) days(groups []accountGroup) ([]Day, error) {
 		}
 		absence := Absence{a.Text, nil}
 		if v, ok := a.Value.(float64); ok && a.VType == string(UnitHours) {
-			absence.Minutes = new(int(v))
+			absence.Minutes = new(int(math.Round(v)))
 		}
 		d.Absences = append(d.Absences, absence)
 	}
