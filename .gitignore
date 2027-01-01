@@ -1,5 +1,4 @@
-/captures/
-*.har
-.env
+*.har*
+.env*
 *.exe
 /bin/
