@@ -1,7 +1,7 @@
 # The AIDA backend
 
-The JSON backend of the AIDA web client has no public documentation. These notes come from the web client's own code and
-traffic, and from `scripts/aida.ts` in
+The JSON backend of the AIDA web client has no public documentation. These notes come from observing the web
+client, and from `scripts/aida.ts` in
 [AIDA-ORGA-Browser-Extension](https://github.com/macmoritz/AIDA-ORGA-Browser-Extension) (commit `007dfd7`).
 
 ## Addresses
