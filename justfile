@@ -2,11 +2,13 @@ set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 
 bin := "bin/aida-mcp" + if os_family() == "windows" { ".exe" } else { "" }
 
+version := env("VERSION", "dev")
+
 default:
     @just --list
 
 build:
-    go build -trimpath -ldflags "-s -w" -o {{bin}} ./cmd/aida-mcp
+    go build -trimpath -ldflags "-s -w -X main.version={{version}}" -o {{bin}} ./cmd/aida-mcp
 
 run:
     go run ./cmd/aida-mcp
