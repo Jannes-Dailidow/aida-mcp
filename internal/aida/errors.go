@@ -17,6 +17,10 @@ var (
 	ErrNoVersion = errors.New("could not find the AIDA version path; set AIDA_URL to the full address shown in the browser after opening AIDA")
 )
 
+// errBadAnswer marks a successful response that reports a failure or cannot be
+// understood.
+var errBadAnswer = errors.New("AIDA")
+
 // statusError is a response with an unexpected HTTP status.
 type statusError struct {
 	op   string

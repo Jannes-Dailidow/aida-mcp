@@ -2,6 +2,7 @@ package aida
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -94,7 +95,7 @@ func (c *Client) login(ctx context.Context) error {
 	}
 	err := c.send(ctx, "log in", http.MethodPost, pathSessions, nil, credentials, &data)
 	switch {
-	case hasStatus(err, http.StatusBadRequest), hasStatus(err, http.StatusUnauthorized), hasStatus(err, http.StatusForbidden):
+	case isRefusal(err):
 		c.loginErr = ErrLoginRejected
 	case err != nil:
 		return err
@@ -110,6 +111,15 @@ func (c *Client) login(ctx context.Context) error {
 	}
 	c.session = data.SessionID
 	return nil
+}
+
+// isRefusal reports whether AIDA processed a login and did not accept it. An
+// unclear answer counts as one, because repeating it could lock the account.
+func isRefusal(err error) bool {
+	if se, ok := errors.AsType[statusError](err); ok {
+		return se.code != http.StatusNotFound && se.code < 500
+	}
+	return errors.Is(err, errBadAnswer)
 }
 
 func (c *Client) logout(ctx context.Context) error {

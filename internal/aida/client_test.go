@@ -261,7 +261,11 @@ func TestRefusedLoginIsNotRepeated(t *testing.T) {
 	}{
 		"unauthorized":     {http.StatusUnauthorized, "", ErrLoginRejected},
 		"forbidden":        {http.StatusForbidden, "", ErrLoginRejected},
+		"conflict":         {http.StatusConflict, "", ErrLoginRejected},
+		"too many":         {http.StatusTooManyRequests, "", ErrLoginRejected},
 		"no session":       {0, `{}`, ErrLoginRejected},
+		"error in body":    {0, `{"Fehler":true,"Text":"x"}`, ErrLoginRejected},
+		"unknown format":   {0, `[1]`, ErrLoginRejected},
 		"expired password": {0, `{"sessionId":"x","passwordExpired":true}`, ErrPasswordExpired},
 		"two factor":       {0, `{"sessionId":"x","twoFaRequired":true}`, ErrTwoFactor},
 	}

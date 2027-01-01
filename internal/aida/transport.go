@@ -84,23 +84,23 @@ func decode(op string, raw []byte, out any) error {
 		Data json.RawMessage
 	}
 	if err := json.Unmarshal(raw, &envelope); err != nil {
-		return fmt.Errorf("%s: AIDA did not answer with JSON", op)
+		return fmt.Errorf("%s: %w did not answer with JSON", op, errBadAnswer)
 	}
 	var failure struct {
 		Fehler any
 		Text   string
 	}
 	if json.Unmarshal(envelope.Data, &failure) == nil && isSet(failure.Fehler) {
-		return fmt.Errorf("%s: AIDA reported an error: %q", op, failure.Text)
+		return fmt.Errorf("%s: %w reported an error: %q", op, errBadAnswer, failure.Text)
 	}
 	if out == nil {
 		return nil
 	}
 	if len(envelope.Data) == 0 {
-		return fmt.Errorf("%s: AIDA answered without data", op)
+		return fmt.Errorf("%s: %w answered without data", op, errBadAnswer)
 	}
 	if err := json.Unmarshal(envelope.Data, out); err != nil {
-		return fmt.Errorf("%s: unexpected response format: %w", op, err)
+		return fmt.Errorf("%s: %w answered in an unexpected format: %w", op, errBadAnswer, err)
 	}
 	return nil
 }
