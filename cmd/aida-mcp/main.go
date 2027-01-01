@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -22,7 +23,15 @@ const (
 	logoutTimeout = 4 * time.Second
 )
 
-var version = "dev"
+// version is set by the linker, or taken from the module by go install.
+var version = ""
+
+func buildVersion() string {
+	if info, ok := debug.ReadBuildInfo(); ok && version == "" {
+		return info.Main.Version
+	}
+	return version
+}
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -49,6 +58,7 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 	if err != nil {
 		return err
 	}
+	version := buildVersion()
 	srv := &http.Server{
 		Addr:              cmp.Or(getenv("LISTEN_ADDR"), defaultAddr),
 		Handler:           server.NewHandler(client, version, log),

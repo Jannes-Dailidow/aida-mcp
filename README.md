@@ -15,7 +15,7 @@ with any AIDA update. Make sure you are allowed to access the system this way.
 | `get_vacation` | Vacation accounts in days |
 
 No tool books or changes anything. Before reading, the server asks AIDA to recalculate the accounts up to today, as the
-web client does when it opens its dashboard. It does so at most once per minute.
+web client does when it opens its dashboard. After that succeeds, it waits at least a minute before asking again.
 
 Account titles are configured by the company that runs AIDA and are passed on as they are.
 
@@ -25,8 +25,8 @@ Account titles are configured by the company that runs AIDA and are passed on as
 read that account's records. Only run it behind a reverse proxy that authenticates every request to `/mcp`, and do not
 expose its port in any other way.
 
-It answers login failures carefully: once AIDA rejects the credentials, they are not tried again until the server is
-restarted, so that a wrong password cannot lock the account.
+Once AIDA answers a login with anything but a session, the server does not log in again until it is restarted, so that a
+wrong password cannot lock the account. Only server errors, a wrong address and network errors are tried again.
 
 ## Configuration
 
@@ -70,4 +70,4 @@ docker run --env-file .env -p 127.0.0.1:8080:8080 aida-mcp
 
 ## Development
 
-`just check` formats, vets and tests. What is known about the backend is in [docs/aida-api.md](docs/aida-api.md).
+`just check` formats, applies `go fix`, vets and tests. What is known about the backend is in [docs/aida-api.md](docs/aida-api.md).
