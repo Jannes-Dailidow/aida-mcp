@@ -3,7 +3,6 @@ package aida
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -25,10 +24,11 @@ var versionPattern = regexp.MustCompile(`^\d+(\.\d+)+$`)
 func parseAddress(raw string) (*url.URL, *url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
-		return nil, nil, fmt.Errorf("AIDA address: %w", err)
+		// the error would repeat the address, which may hold a password
+		return nil, nil, errors.New("AIDA address is not a valid URL")
 	}
 	if u.Scheme != "https" || u.Host == "" || u.User != nil {
-		return nil, nil, fmt.Errorf("AIDA address must look like https://host/")
+		return nil, nil, errors.New("AIDA address must look like https://host/")
 	}
 	origin := &url.URL{Scheme: u.Scheme, Host: u.Host, Path: "/"}
 	segments := strings.Split(strings.Trim(u.Path, "/"), "/")

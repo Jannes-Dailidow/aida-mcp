@@ -1,6 +1,7 @@
 package aida
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -397,9 +398,30 @@ func TestRedirectToAnotherHostIsRefused(t *testing.T) {
 	wantCalls(t, other, "")
 }
 
-func TestErrorsHideSessionAndPassword(t *testing.T) {
+func TestAddressErrorHidesPassword(t *testing.T) {
+	_, err := New(Config{"https://u:geheim%zz@aida.example", "u", "p"}, http.DefaultClient, slog.New(slog.DiscardHandler))
+	if err == nil || strings.Contains(err.Error(), "geheim") {
+		t.Errorf("err = %v, want one without the password", err)
+	}
+}
+
+func TestRedirectToPlainHTTPIsRefused(t *testing.T) {
+	from := httptest.NewRequest(http.MethodGet, "https://aida.example/", nil)
+	to := httptest.NewRequest(http.MethodGet, "http://aida.example/", nil)
+	if sameHostOnly(to, []*http.Request{from}) == nil {
+		t.Error("want an error")
+	}
+}
+
+func TestErrorsAndLogsHideSecrets(t *testing.T) {
 	f := newFake(t)
 	c := f.client(t, "")
+	var logs bytes.Buffer
+	c.log = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	if _, err := c.Accounts(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	f.set(func() { f.valid = "" })
 	if _, err := c.Accounts(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -409,8 +431,16 @@ func TestErrorsHideSessionAndPassword(t *testing.T) {
 	if err == nil {
 		t.Fatal("want an error")
 	}
-	if strings.Contains(err.Error(), session) || strings.Contains(err.Error(), testPassword) {
-		t.Errorf("error leaks a secret: %v", err)
+	if strings.Contains(err.Error(), session) {
+		t.Errorf("error leaks the session: %v", err)
+	}
+	if logs.Len() == 0 {
+		t.Error("nothing was logged")
+	}
+	for _, secret := range []string{"session-", testPassword} {
+		if strings.Contains(logs.String(), secret) {
+			t.Errorf("log leaks %q:\n%s", secret, logs.String())
+		}
 	}
 }
 
