@@ -54,6 +54,7 @@ to a row. Unused columns have an empty title. Some tables have only `values`.
 Look columns up by the titles of the same table. Titles are configured per company.
 
 `dailyAccValue` is a list of tables in `buchungen_benutzer`, but a list of `{"Accounts": [table]}` in `buchungen_7Tage`.
+The latter covers only one of the seven days.
 
 ## Bookings
 

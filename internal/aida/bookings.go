@@ -59,18 +59,36 @@ type Absence struct {
 
 // RecentBookings reads the last seven days.
 func (c *Client) RecentBookings(ctx context.Context) ([]Day, error) {
-	var data struct {
-		dayRecords
-		DailyAccValue []struct{ Accounts []accountGroup } `json:"dailyAccValue"`
-	}
+	var data dayRecords
 	if err := c.read(ctx, "read bookings", "buchungen_7Tage", nil, &data); err != nil {
 		return nil, err
 	}
-	var groups []accountGroup
-	for _, v := range data.DailyAccValue {
-		groups = append(groups, v.Accounts...)
+	days, err := data.days(nil)
+	if err != nil {
+		return nil, err
 	}
-	return data.days(groups)
+
+	// this resource has the accounts of one day only, the months have them all
+	accounts := map[string][]Account{}
+	var loaded string
+	for i, d := range days {
+		if month := d.Date[:len("2006-01")]; month != loaded {
+			t, err := time.Parse("2006-01", month)
+			if err != nil {
+				return nil, errors.New("read bookings: unexpected date format")
+			}
+			whole, err := c.MonthBookings(ctx, t.Year(), t.Month())
+			if err != nil {
+				return nil, err
+			}
+			for _, w := range whole {
+				accounts[w.Date] = w.Accounts
+			}
+			loaded = month
+		}
+		days[i].Accounts = accounts[d.Date]
+	}
+	return days, nil
 }
 
 // MonthBookings reads one calendar month.

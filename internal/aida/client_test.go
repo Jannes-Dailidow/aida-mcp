@@ -96,7 +96,10 @@ func (f *fakeAIDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, f.recalcReply)
 	default:
 		name := strings.TrimPrefix(path, "taims/rpc/")
-		body, ok := f.replies[name]
+		body, ok := f.replies[name+r.URL.Query().Get("monat")]
+		if !ok {
+			body, ok = f.replies[name]
+		}
 		if !ok || r.Method != http.MethodGet {
 			http.NotFound(w, r)
 			return
@@ -509,7 +512,8 @@ func wantDays() []Day {
 
 func TestRecentBookings(t *testing.T) {
 	f := newFake(t)
-	f.replies["buchungen_7Tage"] = `while(1);{"Data":{` + testRecords + `,"dailyAccValue":[{"Accounts":[` + testDaily + `]}]}}`
+	f.replies["buchungen_7Tage"] = `while(1);{"Data":{` + testRecords + `}}`
+	f.replies["buchungen_benutzer203005"] = `while(1);{"Data":{"dailyAccValue":[` + testDaily + `]}}`
 	got, err := f.client(t, "").RecentBookings(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -517,6 +521,29 @@ func TestRecentBookings(t *testing.T) {
 	if want := wantDays(); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
+}
+
+func TestRecentBookingsAcrossMonths(t *testing.T) {
+	f := newFake(t)
+	month := func(date string, minutes int) string {
+		return fmt.Sprintf(`while(1);{"Data":{"dailyAccValue":[{"type":["hours"],"title":["Soll"],"values":{%q:[%d],"2030-01-01":[1]}}]}}`, date, minutes)
+	}
+	f.replies["buchungen_7Tage"] = `while(1);{"Data":{"symbols":[{"Date":"2030-04-30"},{"Date":"2030-05-01"},{"Date":"2030-05-02"}]}}`
+	f.replies["buchungen_benutzer203004"] = month("2030-04-30", 10)
+	f.replies["buchungen_benutzer203005"] = month("2030-05-01", 20)
+	got, err := f.client(t, "").RecentBookings(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Day{
+		{"2030-04-30", nil, []Account{{"Soll", "2030-04-30", UnitHours, 10}}, nil, false},
+		{"2030-05-01", nil, []Account{{"Soll", "2030-05-01", UnitHours, 20}}, nil, false},
+		{"2030-05-02", nil, nil, nil, false},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	wantCalls(t, f, "root login recalc buchungen_7Tage buchungen_benutzer buchungen_benutzer")
 }
 
 func TestMonthBookings(t *testing.T) {
