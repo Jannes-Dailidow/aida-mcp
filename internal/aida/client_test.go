@@ -39,6 +39,7 @@ type fakeAIDA struct {
 	valid    string
 	calls    []string
 	queries  map[string]string
+	agents   map[string]bool
 }
 
 func newFake(t *testing.T) *fakeAIDA {
@@ -48,6 +49,7 @@ func newFake(t *testing.T) *fakeAIDA {
 		recalcReply: `while(1);{"Data":{}}`,
 		replies:     map[string]string{"konten_benutzer": `while(1);{"Data":{}}`},
 		queries:     map[string]string{},
+		agents:      map[string]bool{},
 	}
 	f.Server = httptest.NewTLSServer(f)
 	t.Cleanup(f.Close)
@@ -60,6 +62,7 @@ var _ http.Handler = (*fakeAIDA)(nil)
 func (f *fakeAIDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.agents[r.UserAgent()] = true
 	if !f.hideVersion {
 		w.Header().Set(headerVersion, f.version)
 	}
@@ -148,7 +151,7 @@ func (f *fakeAIDA) took() string {
 
 func (f *fakeAIDA) client(t *testing.T, path string) *Client {
 	t.Helper()
-	c, err := New(Config{f.URL + path, testUser, testPassword}, f.Client(), slog.New(slog.DiscardHandler))
+	c, err := New(Config{f.URL + path, testUser, testPassword, ""}, f.Client(), slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,6 +192,22 @@ func TestSessionIsReusedAndRecalculationThrottled(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantCalls(t, f, "")
+}
+
+func TestUserAgent(t *testing.T) {
+	for configured, want := range map[string]string{"": "aida-mcp", "custom/1.0": "custom/1.0"} {
+		f := newFake(t)
+		c, err := New(Config{f.URL, testUser, testPassword, configured}, f.Client(), slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Accounts(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if want := map[string]bool{want: true}; !reflect.DeepEqual(f.agents, want) {
+			t.Errorf("user agents = %v, want %v", f.agents, want)
+		}
+	}
 }
 
 func TestExpiredSessionLogsInAgain(t *testing.T) {
@@ -404,7 +423,7 @@ func TestRedirectToAnotherHostIsRefused(t *testing.T) {
 }
 
 func TestAddressErrorHidesPassword(t *testing.T) {
-	_, err := New(Config{"https://u:geheim%zz@aida.example", "u", "p"}, http.DefaultClient, slog.New(slog.DiscardHandler))
+	_, err := New(Config{"https://u:geheim%zz@aida.example", "u", "p", ""}, http.DefaultClient, slog.New(slog.DiscardHandler))
 	if err == nil || strings.Contains(err.Error(), "geheim") {
 		t.Errorf("err = %v, want one without the password", err)
 	}
@@ -451,12 +470,12 @@ func TestErrorsAndLogsHideSecrets(t *testing.T) {
 
 func TestNewRejectsBadConfig(t *testing.T) {
 	for _, cfg := range []Config{
-		{"", "u", "p"},
-		{"http://aida.example", "u", "p"},
-		{"aida.example", "u", "p"},
-		{"https://u:p@aida.example", "u", "p"},
-		{"https://aida.example", "", "p"},
-		{"https://aida.example", "u", ""},
+		{"", "u", "p", ""},
+		{"http://aida.example", "u", "p", ""},
+		{"aida.example", "u", "p", ""},
+		{"https://u:p@aida.example", "u", "p", ""},
+		{"https://aida.example", "", "p", ""},
+		{"https://aida.example", "u", "", ""},
 	} {
 		if _, err := New(cfg, http.DefaultClient, slog.New(slog.DiscardHandler)); err == nil {
 			t.Errorf("New(%+v) = nil error", cfg)

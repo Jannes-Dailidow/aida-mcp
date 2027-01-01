@@ -51,7 +51,7 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 		}
 	}
 	client, err := aida.New(
-		aida.Config{getenv("AIDA_URL"), getenv("AIDA_USER"), getenv("AIDA_PASSWORD")},
+		aida.Config{getenv("AIDA_URL"), getenv("AIDA_USER"), getenv("AIDA_PASSWORD"), getenv("AIDA_USER_AGENT")},
 		&http.Client{},
 		log,
 	)

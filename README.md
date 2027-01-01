@@ -35,6 +35,7 @@ wrong password cannot lock the account. Only server errors, a wrong address and 
 | `AIDA_URL` | Address of AIDA, `https` only. If the server cannot find the version path itself, use the full address from the browser |
 | `AIDA_USER` | Login name |
 | `AIDA_PASSWORD` | Password |
+| `AIDA_USER_AGENT` | User agent for requests to AIDA, `aida-mcp` by default |
 | `LISTEN_ADDR` | Address to listen on, `127.0.0.1:8080` by default and `:8080` in the container |
 
 Logins with a second factor or single sign-on are not supported.

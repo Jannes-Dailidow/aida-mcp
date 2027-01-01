@@ -1,6 +1,7 @@
 package aida
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -14,24 +15,28 @@ const (
 	requestTimeout = 30 * time.Second
 	recalcInterval = time.Minute
 	maxRedirects   = 5
+
+	defaultUserAgent = "aida-mcp"
 )
 
 // Config says where AIDA runs and who logs in.
 type Config struct {
-	URL      string // host root, or any address that includes the version path
-	User     string
-	Password string
+	URL       string // host root, or any address that includes the version path
+	User      string
+	Password  string
+	UserAgent string // optional
 }
 
 // Client reads the records of one user. It logs in on first use, keeps the
 // session, and sends one request at a time. It is safe for concurrent use.
 type Client struct {
-	http     *http.Client
-	log      *slog.Logger
-	now      func() time.Time
-	entry    *url.URL // address without the version path
-	user     string
-	password string
+	http      *http.Client
+	log       *slog.Logger
+	now       func() time.Time
+	entry     *url.URL // address without the version path
+	user      string
+	password  string
+	userAgent string
 
 	sem chan struct{} // held while using the fields below
 
@@ -59,14 +64,15 @@ func New(cfg Config, hc *http.Client, log *slog.Logger) (*Client, error) {
 	h.Timeout = requestTimeout
 	h.CheckRedirect = sameHostOnly
 	return &Client{
-		http:     &h,
-		log:      log,
-		now:      time.Now,
-		entry:    entry,
-		root:     root,
-		user:     cfg.User,
-		password: cfg.Password,
-		sem:      make(chan struct{}, 1),
+		http:      &h,
+		log:       log,
+		now:       time.Now,
+		entry:     entry,
+		root:      root,
+		user:      cfg.User,
+		password:  cfg.Password,
+		userAgent: cmp.Or(cfg.UserAgent, defaultUserAgent),
+		sem:       make(chan struct{}, 1),
 	}, nil
 }
 

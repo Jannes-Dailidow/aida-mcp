@@ -57,7 +57,7 @@ func (c *Client) do(ctx context.Context, op, method string, u *url.URL, body any
 	}
 	req.Header.Set("Accept", "application/json, text/plain, */*")
 	req.Header.Set("Accept-Language", "de-DE")
-	req.Header.Set("User-Agent", "aida-mcp")
+	req.Header.Set("User-Agent", c.userAgent)
 	if c.session != "" {
 		req.Header.Set(headerSession, c.session)
 	}

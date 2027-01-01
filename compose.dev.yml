@@ -6,5 +6,6 @@ services:
       AIDA_URL: ${AIDA_URL:?}
       AIDA_USER: ${AIDA_USER:?}
       AIDA_PASSWORD: ${AIDA_PASSWORD:?}
+      AIDA_USER_AGENT: ${AIDA_USER_AGENT:-}
     ports:
       - 127.0.0.1:8080:8080
