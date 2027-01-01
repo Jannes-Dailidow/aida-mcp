@@ -1,0 +1,10 @@
+services:
+  aida-mcp:
+    build: .
+    environment:
+      # taken from the shell or from .env, which git ignores
+      AIDA_URL: ${AIDA_URL:?}
+      AIDA_USER: ${AIDA_USER:?}
+      AIDA_PASSWORD: ${AIDA_PASSWORD:?}
+    ports:
+      - 127.0.0.1:8080:8080
