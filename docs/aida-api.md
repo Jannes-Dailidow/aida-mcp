@@ -7,7 +7,7 @@ traffic, and from `scripts/aida.ts` in
 ## Addresses
 
 `https://<host>/<version>/rs/<module>/...`, for example with the version `01.02.03`. The version changes with AIDA
-updates. Responses carry it in the `x-context-root` header.
+updates. Responses carry it in the `x-context-root` header, also at the host root.
 
 | Module | Purpose |
 | --- | --- |
@@ -22,8 +22,8 @@ and `Data.Text`.
 ## Session
 
 - Login: `POST .../ewas.central/sessions/` with `{"principalName": "...", "password": "..."}`. `Data` has `sessionId`,
-  `passwordExpired` and `twoFaRequired`. There are no cookies.
-- Further requests send the session ID in `X-EWAS-SESSIONID`.
+  `passwordExpired` and `twoFaRequired`. The response sets the cookie `ClientID`.
+- Further requests send the session ID in `X-EWAS-SESSIONID` and the cookie. Without the cookie, AIDA answers 401.
 - Logout: `DELETE .../ewas.central/sessions/<sessionId>`.
 - The web client treats 401 as "login required".
 
@@ -73,7 +73,6 @@ The web client marks bookings with `day` 1 as `<` and `day` 3 as `>`. We read th
 ## Not verified yet
 
 - How a rejected login and an expired session are reported.
-- Whether the host root leads to the current version.
 - The character set on the wire. The client accepts UTF-8 and falls back to Latin-1.
 - The meaning of `Trafficlightstatus`.
 

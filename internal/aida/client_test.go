@@ -76,7 +76,8 @@ func (f *fakeAIDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.login(w, r)
 		return
 	}
-	if r.Header.Get(headerSession) != f.valid || f.valid == "" {
+	cookie, err := r.Cookie("ClientID")
+	if r.Header.Get(headerSession) != f.valid || f.valid == "" || err != nil || cookie.Value != "client of "+f.valid {
 		f.calls = append(f.calls, "denied")
 		w.WriteHeader(http.StatusUnauthorized)
 		return
@@ -123,6 +124,7 @@ func (f *fakeAIDA) login(w http.ResponseWriter, r *http.Request) {
 	}
 	f.sessions++
 	f.valid = fmt.Sprintf("session-%d", f.sessions)
+	http.SetCookie(w, &http.Cookie{Name: "ClientID", Value: "client of " + f.valid, Path: "/", Secure: true, HttpOnly: true})
 	fmt.Fprintf(w, `while(1);{"Data":{"sessionId":%q}}`, f.valid)
 }
 

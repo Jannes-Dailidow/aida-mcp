@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"time"
 )
@@ -49,7 +50,12 @@ func New(cfg Config, hc *http.Client, log *slog.Logger) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		return nil, err
+	}
 	h := *hc
+	h.Jar = jar // a session is only valid with the cookie from its login
 	h.Timeout = requestTimeout
 	h.CheckRedirect = sameHostOnly
 	return &Client{
