@@ -39,7 +39,7 @@ func TestRunStopsWithContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	env := testEnv()
-	if err := run(ctx, slog.New(slog.DiscardHandler), func(k string) string { return env[k] }); err != nil && !strings.Contains(err.Error(), "Server closed") {
+	if err := run(ctx, slog.New(slog.DiscardHandler), func(k string) string { return env[k] }); err != nil {
 		t.Error(err)
 	}
 }

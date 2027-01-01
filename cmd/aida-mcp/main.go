@@ -1,4 +1,3 @@
-// Command aida-mcp serves the AIDA working time records of one user over MCP.
 package main
 
 import (
@@ -17,8 +16,10 @@ import (
 )
 
 const (
-	defaultAddr     = "127.0.0.1:8080"
-	shutdownTimeout = 10 * time.Second
+	defaultAddr = "127.0.0.1:8080"
+	// together below the 10 seconds that Docker waits before it kills
+	drainTimeout  = 5 * time.Second
+	logoutTimeout = 4 * time.Second
 )
 
 var version = "dev"
@@ -66,7 +67,12 @@ func run(ctx context.Context, log *slog.Logger, getenv func(string) string) erro
 	}
 
 	log.Info("shutting down")
-	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	ctx = context.WithoutCancel(ctx)
+	return errors.Join(within(ctx, drainTimeout, srv.Shutdown), within(ctx, logoutTimeout, client.Close))
+}
+
+func within(ctx context.Context, d time.Duration, f func(context.Context) error) error {
+	ctx, cancel := context.WithTimeout(ctx, d)
 	defer cancel()
-	return errors.Join(srv.Shutdown(stopCtx), client.Close(stopCtx))
+	return f(ctx)
 }
