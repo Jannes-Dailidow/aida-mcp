@@ -57,7 +57,21 @@ func (c *Client) locate(ctx context.Context) error {
 		c.root = root
 		return nil
 	}
+	if resp.StatusCode >= 500 {
+		return statusError{"open AIDA", resp.StatusCode}
+	}
 	return ErrNoVersion
+}
+
+// relocate looks up the version again and reports whether it has changed. The
+// known one stays if the lookup fails.
+func (c *Client) relocate(ctx context.Context) bool {
+	old := c.root.String()
+	if err := c.locate(ctx); err != nil {
+		c.log.WarnContext(ctx, "could not look up the AIDA version", "error", err)
+		return false
+	}
+	return c.root.String() != old
 }
 
 func (c *Client) ensureSession(ctx context.Context) error {
@@ -67,17 +81,13 @@ func (c *Client) ensureSession(ctx context.Context) error {
 	if c.loginErr != nil {
 		return c.loginErr
 	}
-	pinned := c.root != nil
-	if !pinned {
+	if c.root == nil {
 		if err := c.locate(ctx); err != nil {
 			return err
 		}
 	}
 	err := c.login(ctx)
-	if pinned && hasStatus(err, http.StatusNotFound) {
-		if err := c.locate(ctx); err != nil {
-			return err
-		}
+	if hasStatus(err, http.StatusNotFound) && c.relocate(ctx) {
 		err = c.login(ctx)
 	}
 	return err

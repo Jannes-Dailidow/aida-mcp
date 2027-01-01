@@ -126,8 +126,11 @@ func (c *Client) call(ctx context.Context, op, method, path string, query url.Va
 			c.log.InfoContext(ctx, "AIDA session expired, logging in again")
 			relogged, c.session = true, ""
 		case hasStatus(err, http.StatusNotFound) && !relocated:
-			c.log.InfoContext(ctx, "AIDA path not found, looking up the version again")
-			relocated, c.root, c.session = true, nil, ""
+			relocated = true
+			if !c.relocate(ctx) {
+				return err
+			}
+			c.session = ""
 		default:
 			return err
 		}

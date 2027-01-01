@@ -28,6 +28,7 @@ type fakeAIDA struct {
 	mu sync.Mutex
 
 	version     string
+	hideVersion bool
 	loginStatus int    // answer to logins if set
 	loginData   string // Data of a login if set
 	recalcReply string
@@ -58,7 +59,9 @@ var _ http.Handler = (*fakeAIDA)(nil)
 func (f *fakeAIDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	w.Header().Set(headerVersion, f.version)
+	if !f.hideVersion {
+		w.Header().Set(headerVersion, f.version)
+	}
 	if r.URL.Path == "/" {
 		f.calls = append(f.calls, "root")
 		return
@@ -226,6 +229,52 @@ func TestOutdatedPinnedVersionIsLookedUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantCalls(t, f, "root login recalc konten_benutzer")
+}
+
+func TestMissingResourceKeepsTheSession(t *testing.T) {
+	f := newFake(t)
+	delete(f.replies, "konten_benutzer")
+	c := f.client(t, "")
+	for range 2 {
+		if _, err := c.Accounts(t.Context()); !hasStatus(err, http.StatusNotFound) {
+			t.Errorf("err = %v, want status 404", err)
+		}
+	}
+	wantCalls(t, f, "root login recalc root root")
+}
+
+func TestFailedLookupKeepsThePinnedVersion(t *testing.T) {
+	f := newFake(t)
+	c := f.client(t, "/01.02.03/")
+	reply := f.replies["konten_benutzer"]
+	f.set(func() { f.hideVersion = true; delete(f.replies, "konten_benutzer") })
+	if _, err := c.Accounts(t.Context()); !hasStatus(err, http.StatusNotFound) {
+		t.Errorf("err = %v, want status 404", err)
+	}
+	f.set(func() { f.replies["konten_benutzer"] = reply })
+	if _, err := c.Accounts(t.Context()); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestLookupDuringOutage(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(srv.Close)
+	_, err := (&fakeAIDA{Server: srv}).client(t, "").Accounts(t.Context())
+	if !hasStatus(err, http.StatusServiceUnavailable) {
+		t.Errorf("err = %v, want status 503", err)
+	}
+}
+
+func TestSecondDenialIsReported(t *testing.T) {
+	f := newFake(t)
+	f.loginData = `{"sessionId":"never valid"}`
+	if _, err := f.client(t, "").Accounts(t.Context()); !hasStatus(err, http.StatusUnauthorized) {
+		t.Errorf("err = %v, want status 401", err)
+	}
+	wantCalls(t, f, "root login denied login denied")
 }
 
 func TestUnknownVersion(t *testing.T) {
