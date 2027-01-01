@@ -72,3 +72,7 @@ docker run --env-file .env -p 127.0.0.1:8080:8080 aida-mcp
 ## Development
 
 `just check` formats, applies `go fix`, vets and tests. What is known about the backend is in [docs/aida-api.md](docs/aida-api.md).
+
+## License
+
+[MIT](LICENSE)
