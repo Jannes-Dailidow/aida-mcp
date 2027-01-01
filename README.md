@@ -49,7 +49,7 @@ go install github.com/jannes-dailidow/aida-mcp/cmd/aida-mcp@latest
 aida-mcp
 ```
 
-As a container, with the variables in a file:
+As a container, with the variables in `.env` (see [env.example](env.example)):
 
 ```sh
 docker build -t aida-mcp .
